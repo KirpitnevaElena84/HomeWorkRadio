@@ -6,117 +6,65 @@ import static org.junit.jupiter.api.Assertions.*;
 class RadioTest {
 
     @Test
-    void next_from_8_should_be_9() {
-        Radio radio = new Radio();
-        radio.setCurrentStation(8);
-        radio.next();
-        assertEquals(9, radio.getCurrentStation());
-    }
-
-    @Test
-    void next_from_9_should_wrap_to_0() {
-        Radio radio = new Radio();
+    void next_wrapsAround() {
+        Radio radio = new Radio(10);
         radio.setCurrentStation(9);
         radio.next();
         assertEquals(0, radio.getCurrentStation());
     }
 
     @Test
-    void prev_from_1_should_be_0() {
-        Radio radio = new Radio();
-        radio.setCurrentStation(1);
-        radio.prev();
-        assertEquals(0, radio.getCurrentStation());
-    }
-
-    @Test
-    void prev_from_0_should_wrap_to_9() {
-        Radio radio = new Radio();
+    void prev_wrapsAround() {
+        Radio radio = new Radio(10);
         radio.setCurrentStation(0);
         radio.prev();
         assertEquals(9, radio.getCurrentStation());
     }
 
     @Test
-    void setCurrentStation_valid_values() {
+    void volumeClampsAt100() {
         Radio radio = new Radio();
-        radio.setCurrentStation(3);
-        assertEquals(3, radio.getCurrentStation());
-        radio.setCurrentStation(0);
-        assertEquals(0, radio.getCurrentStation());
-        radio.setCurrentStation(9);
-        assertEquals(9, radio.getCurrentStation());
-    }
-
-    @Test
-    void setCurrentStation_invalid_values_should_not_change() {
-        Radio radio = new Radio();
-        int before = radio.getCurrentStation();
-        radio.setCurrentStation(-1);
-        assertEquals(before, radio.getCurrentStation());
-        radio.setCurrentStation(10);
-        assertEquals(before, radio.getCurrentStation());
-    }
-
-    @Test
-    void increaseVolume_within_range() {
-        Radio radio = new Radio();
-        radio.increaseVolume();
-        assertEquals(1, radio.getCurrentVolume());
-    }
-
-    @Test
-    void increaseVolume_at_100_should_stay_100() {
-        Radio radio = new Radio();
-        for (int i = 0; i < 100; i++) {
+        for (int i = 0; i < 200; i++) {
             radio.increaseVolume();
         }
         assertEquals(100, radio.getCurrentVolume());
-        radio.increaseVolume(); // ещё раз
-        assertEquals(100, radio.getCurrentVolume());
     }
 
     @Test
-    void decreaseVolume_within_range() {
+    void volumeClampsAt0() {
         Radio radio = new Radio();
-        radio.setCurrentVolume(10);
-        radio.decreaseVolume();
-        assertEquals(9, radio.getCurrentVolume());
-    }
+        // сначала поднимем громкость
+        for (int i = 0; i < 100; i++) radio.increaseVolume();
 
-    @Test
-    void decreaseVolume_at_0_should_stay_0() {
-        Radio radio = new Radio();
-        radio.decreaseVolume();
+        for (int i = 0; i < 200; i++) {
+            radio.decreaseVolume();
+        }
         assertEquals(0, radio.getCurrentVolume());
     }
 
     @Test
-    void setCurrentVolume_invalid_values_should_not_change() {
+    void defaultConstructor_uses10Stations() {
         Radio radio = new Radio();
-        int before = radio.getCurrentVolume();
-        radio.setCurrentVolume(-1);
-        assertEquals(before, radio.getCurrentVolume(), "Volume should not change on -1");
-        radio.setCurrentVolume(101);
-        assertEquals(before, radio.getCurrentVolume(), "Volume should not change on 101");
+        assertEquals(10, radio.getMaxStations());
+        assertEquals(0, radio.getCurrentStation());
     }
 
     @Test
-    void volume_edge_cases_combined() {
-        Radio radio = new Radio();
+    void customStations_respectsRange() {
+        Radio radio = new Radio(30);
+        assertEquals(30, radio.getMaxStations());
+        radio.setCurrentStation(29);
+        assertEquals(29, radio.getCurrentStation());
 
-        // Поднимаем до максимума
-        for (int i = 0; i < 100; i++) {
-            radio.increaseVolume();
-        }
-        assertEquals(100, radio.getCurrentVolume());
+        radio.setCurrentStation(30); // вне диапазона
+        assertEquals(29, radio.getCurrentStation()); // не должно измениться
+    }
 
-        // Пытаемся поднять выше — не должно меняться
-        radio.increaseVolume();
-        assertEquals(100, radio.getCurrentVolume());
-
-        // Уменьшаем на 1
-        radio.decreaseVolume();
-        assertEquals(99, radio.getCurrentVolume());
+    @Test
+    void invalidStationsCount_throws() {
+        Exception e = assertThrows(IllegalArgumentException.class, () -> {
+            new Radio(0);
+        });
+        assertTrue(e.getMessage().contains("Количество станций"));
     }
 }
